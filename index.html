@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Campaign Performance Desk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+/* Palette: 60% primary (navy / blue family) + 40% secondary (amber). Semantic green/red only on status badges. */
+:root{
+  --bg:#EEF2F8; --surface:#F8FAFD; --on-dark:#F4F7FB; --ink:#14233F; --muted:#4B5A75; --line:#D5DDEC; --line-soft:#E3E9F4;
+  --p-900:#14233F; --p-800:#1B2B5E; --p-600:#2F4B8A; --p-400:#5873B5; --p-100:#DCE5F5;
+  --s-500:#E8A317; --s-400:#F2B33A; --s-100:#FDF1D4; --s-ink:#2A1D00;
+  --good:#0F766E; --good-bg:#D9F0EC; --good-ink:#0B5F58; --bad:#B42318; --bad-bg:#FDEAE8; --bad-ink:#9B1C12;
+  --r:20px; --font:'Manrope',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--font)}
+button,input{font:inherit}
+
+/* Hero header */
+.top{background:var(--p-900);color:var(--on-dark);padding:0 40px}
+.top-in{max-width:1280px;margin:0 auto;display:flex;flex-wrap:wrap;gap:20px;justify-content:space-between;align-items:center;padding:26px 0 96px}
+.brand{display:flex;gap:16px;align-items:center}
+.mark{width:48px;height:48px;border-radius:14px;background:var(--p-600);display:grid;place-items:center;flex:none}
+h1{margin:0;font-size:28px;font-weight:800;letter-spacing:-.02em;line-height:1.2}
+.sub{color:#C3CFE8;margin:2px 0 0;font-size:14px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid #4A5F94;background:transparent;color:var(--on-dark);font-weight:600;font-size:14px;cursor:pointer;transition:background .15s}
+.btn:hover{background:#22345A}
+.btn.primary{background:var(--s-500);border-color:var(--s-500);color:var(--s-ink)}
+.btn.primary:hover{background:var(--s-400)}
+.btn:focus-visible,input:focus-visible,.chips button:focus-visible,.reports a:focus-visible,label.btn:focus-within{outline:3px solid var(--s-400);outline-offset:2px}
+.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.pill{font-size:13px;font-weight:600;padding:6px 12px;border-radius:99px;background:var(--p-100);color:var(--p-800)}
+header .pill{background:#22345A;color:var(--on-dark);display:inline-flex;align-items:center;gap:8px}
+header .pill::before{content:"";width:8px;height:8px;border-radius:50%;background:#8196C9}
+header .pill.on::before{background:var(--s-500)}
+
+.wrap{max-width:1280px;margin:-72px auto 0;padding:0 40px 64px}
+
+/* Funnel */
+.funnel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:26px 28px 28px;box-shadow:0 10px 30px rgba(20,35,63,.14);margin-bottom:20px}
+.fn-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:8px 20px;margin-bottom:20px}
+.fn-head h2{margin:0;font-size:20px;font-weight:800;letter-spacing:-.015em;line-height:1.25}
+.fn-head p{margin:2px 0 0;font-size:14px;color:var(--muted)}
+.fn-rate{font-size:13px;font-weight:700;color:var(--p-800);background:var(--p-100);padding:6px 14px;border-radius:99px}
+.stages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+@media(max-width:900px){.stages{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stage{display:flex;flex-direction:column;gap:6px;padding:20px 22px;border-radius:16px;color:var(--on-dark);min-height:148px}
+.st-l{font-size:13px;font-weight:600;opacity:.9}
+.stage b{font-size:34px;line-height:1.1;font-weight:800;letter-spacing:-.02em}
+.st-bar{height:6px;border-radius:99px;background:rgba(244,247,251,.25);overflow:hidden;margin-top:auto}
+.st-bar i{display:block;height:100%;border-radius:99px;background:var(--on-dark);transition:width .5s}
+.stage small{font-size:13px;font-weight:600;opacity:.9}
+.stage:nth-child(1){background:#14233F}.stage:nth-child(2){background:#2F4B8A}
+.stage:nth-child(3){background:#3F5C9F}.stage:nth-child(4){background:var(--s-500);color:var(--s-ink)}
+.stage:nth-child(4) .st-bar{background:rgba(42,29,0,.2)}.stage:nth-child(4) .st-bar i{background:var(--s-ink)}
+
+/* KPIs */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:20px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:24px 26px;min-width:0}
+.kpi{padding:18px 20px;border-radius:16px}
+.kpi small{color:var(--muted);font-weight:600;font-size:13px}
+.kpi strong{display:block;font-size:28px;font-weight:800;letter-spacing:-.02em;margin:2px 0;line-height:1.2}
+.kpi .slot{min-height:20px}
+.delta{font-size:13px;font-weight:700}.up{color:var(--good)}.down{color:var(--bad)}
+
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:20px;margin-bottom:20px}
+.c-7{grid-column:span 7}.c-5{grid-column:span 5}.c-6{grid-column:span 6}.c-12{grid-column:span 12}
+@media(max-width:900px){.c-7,.c-5,.c-6{grid-column:span 12}.top{padding:0 20px}.wrap{padding:0 20px 48px}}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+h3{margin:0;font-size:17px;font-weight:800;letter-spacing:-.01em}
+.hint{font-size:13px;color:var(--muted);font-weight:500}
+.chart-box{position:relative;height:300px}
+
+/* Table */
+.scroll{overflow-x:auto;border-radius:14px;border:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:900px}
+th,td{text-align:right;padding:13px 16px;white-space:nowrap;font-variant-numeric:tabular-nums}
+td{border-bottom:1px solid var(--line-soft)}
+th:first-child,td:first-child{text-align:left}
+th{background:var(--p-900);color:var(--on-dark);font-weight:600;font-size:13px;cursor:pointer;user-select:none}
+th:hover{background:var(--p-800)}
+th.sorted{color:var(--s-400)}
+tbody tr:nth-child(even){background:#F6F8FC}
+tbody tr:hover{background:#E8EEF9}
+tbody tr:last-child td{border-bottom:0}
+.cname{display:flex;gap:12px;align-items:center}
+.cname b{font-weight:700}
+.rank{width:26px;height:26px;border-radius:8px;background:var(--p-100);color:var(--p-800);font-weight:700;font-size:12px;display:grid;place-items:center;flex:none}
+.badge{display:inline-block;font-weight:700;font-size:13px;padding:3px 10px;border-radius:99px}
+.badge.up{background:var(--good-bg);color:var(--good-ink)}.badge.down{background:var(--bad-bg);color:var(--bad-ink)}
+.qcell{display:flex;align-items:center;gap:10px;justify-content:flex-end}
+.qtrack{width:96px;height:8px;border-radius:99px;background:var(--p-100);overflow:hidden}
+.qbar{display:block;height:100%;border-radius:99px;background:var(--p-600)}
+.qbar.neg{background:var(--s-500)}
+.qcell b{min-width:24px;text-align:right}
+
+/* Flags and recommendations */
+.flag{display:flex;gap:14px;border-radius:14px;padding:14px 16px;margin-bottom:12px;background:var(--bad-bg)}
+.flag.mid{background:var(--s-100)}
+.flag::before{content:"!";flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--bad);color:var(--on-dark);font-weight:800}
+.flag.mid::before{background:var(--s-500);color:var(--s-ink)}
+.flag p{margin:2px 0 0;color:#3A4560;font-size:14px}
+.rec{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid var(--line-soft)}
+.rec:last-child{border:0}
+.rec>div{min-width:0}
+.tag{font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;height:fit-content;white-space:nowrap}
+.tag.High{background:var(--bad-bg);color:var(--bad-ink)}.tag.Medium{background:var(--s-100);color:#6B4700}
+.tag.Opportunity{background:var(--good-bg);color:var(--good-ink)}.tag.Info{background:var(--p-100);color:var(--p-800)}
+.rec em{display:block;color:var(--muted);font-size:14px;font-style:normal;margin-top:2px}
+
+/* Summary, reports, chat */
+.summary{white-space:pre-line;color:#2B3957;margin:0}
+.rep-row{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-radius:12px;background:var(--bg);margin-bottom:8px;flex-wrap:wrap}
+.rep-row .rep-name{flex:1 1 200px;min-width:0;color:var(--p-800);font-weight:600;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rep-row .rep-name:hover{text-decoration:underline}
+.rep-act{display:flex;gap:6px}
+.rep-btn{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:9px;border:1px solid #B9C5DD;background:var(--surface);color:var(--p-800);font-weight:600;font-size:13px;text-decoration:none;cursor:pointer}
+.rep-btn:hover{background:var(--p-100)}
+.rep-btn.danger{color:var(--bad-ink);border-color:#E9B8B3}
+.rep-btn.danger:hover{background:var(--bad-bg)}
+.rep-btn:focus-visible,.rep-name:focus-visible{outline:3px solid var(--s-500);outline-offset:2px}
+.chat-log{max-height:280px;overflow:auto;margin-bottom:14px;display:flex;flex-direction:column;gap:10px}
+.msg{padding:12px 16px;border-radius:16px;max-width:90%;white-space:pre-line;font-size:14px}
+.msg.user{align-self:flex-end;background:var(--p-600);color:var(--on-dark);border-bottom-right-radius:4px}
+.msg.bot{background:var(--bg);border-bottom-left-radius:4px}
+.ask{display:flex;gap:10px}
+.ask input{flex:1;min-height:44px;padding:0 16px;border:1px solid #B9C5DD;border-radius:12px;color:var(--ink)}
+.ask .btn{background:var(--p-600);border-color:var(--p-600)}.ask .btn:hover{background:var(--p-800)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+.chips button{font-size:13px;font-weight:600;min-height:36px;padding:0 14px;border-radius:99px;border:1px solid #B9C5DD;background:var(--on-dark);cursor:pointer;color:var(--p-800)}
+.chips button:hover{background:var(--p-100)}
+.toast{position:fixed;bottom:20px;right:20px;background:var(--p-900);color:var(--on-dark);padding:12px 18px;border-radius:12px;opacity:0;transition:opacity .25s;pointer-events:none;border-left:4px solid var(--s-500)}
+.toast.show{opacity:1}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ---------- App shell: collapsible sidebar + views ---------- */
+a.btn{text-decoration:none}
+.app{display:flex;min-height:100vh}
+.side{position:sticky;top:0;height:100vh;width:268px;flex:none;background:var(--p-900);color:var(--on-dark);display:flex;flex-direction:column;padding:18px 14px;transition:width .2s;z-index:50;overflow-y:auto;overflow-x:hidden}
+.side-brand{display:flex;align-items:center;gap:12px;padding:4px 8px 14px}
+.side-brand .mark{width:40px;height:40px;border-radius:12px}
+.side-brand span{font-weight:800;font-size:15px;line-height:1.25}
+.nav-group{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#8FA0C4;padding:18px 12px 6px;white-space:nowrap}
+.nav a,.nav .nav-btn{position:relative;display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;margin-bottom:2px;border-radius:12px;color:#C3CFE8;text-decoration:none;font-weight:600;font-size:14px;cursor:pointer;border:0;background:none;width:100%;text-align:left;white-space:nowrap}
+.nav a:hover,.nav .nav-btn:hover{background:#22345A;color:var(--on-dark)}
+.nav a[aria-current=page]{background:var(--p-600);color:var(--on-dark);box-shadow:inset 3px 0 0 var(--s-500)}
+.nav a:focus-visible,.nav button:focus-visible,.nav label.nav-btn:focus-within{outline:3px solid var(--s-400);outline-offset:-3px}
+.ic{width:20px;height:20px;flex:none}
+.badge-n{margin-left:auto;background:var(--s-500);color:var(--s-ink);font-size:12px;font-weight:800;border-radius:99px;padding:0 8px;min-width:22px;text-align:center;line-height:20px}
+.side-foot{margin-top:auto;padding-top:14px;font-size:12px;color:#8FA0C4;padding-left:12px}
+.content{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:14px;padding:12px 32px;background:rgba(238,242,248,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.icon-btn{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--p-800);display:grid;place-items:center;cursor:pointer;flex:none}
+.icon-btn:hover{background:var(--p-100)}
+.icon-btn:focus-visible{outline:3px solid var(--s-500);outline-offset:2px}
+.tb-title{font-weight:800;font-size:16px;line-height:1.2}
+.topbar .sub{color:var(--muted);font-size:13px;margin:0}
+.tb-sp{flex:1}
+.topbar .pill{display:inline-flex;align-items:center;gap:8px}
+.topbar .pill::before{content:"";width:8px;height:8px;border-radius:50%;background:#8196C9}
+.topbar .pill.on::before{background:var(--s-500)}
+.page{max-width:1280px;width:100%;margin:0 auto;padding:28px 32px 64px}
+.view{display:none}.view.active{display:block}
+.ph{margin-bottom:22px}
+.ph h2{margin:0;font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.2}
+.ph p{margin:4px 0 0;color:var(--muted)}
+.funnel{box-shadow:0 4px 18px rgba(20,35,63,.08)}
+.scrim{display:none}
+@media(min-width:901px){
+ .app.collapsed .side{width:76px}
+ .app.collapsed .lbl,.app.collapsed .nav-group,.app.collapsed .side-brand span,.app.collapsed .badge-n,.app.collapsed .side-foot{display:none}
+ .app.collapsed .nav a,.app.collapsed .nav .nav-btn{justify-content:center;padding:0}
+ .app.collapsed .side-brand{justify-content:center}
+}
+@media(max-width:900px){
+ .side{position:fixed;left:0;top:0;transform:translateX(-100%);transition:transform .2s;box-shadow:8px 0 30px rgba(20,35,63,.3)}
+ .app.mobile-open .side{transform:none}
+ .app.mobile-open .scrim{display:block;position:fixed;inset:0;background:rgba(20,35,63,.45);z-index:45}
+ .topbar{padding:10px 16px}.page{padding:20px 16px 48px}.topbar .sub{display:none}
+}
+/* Landing */
+.hero{position:relative;overflow:hidden;border-radius:24px;padding:48px;color:var(--on-dark);background:linear-gradient(135deg,#14233F 0%,#1B2B5E 58%,#2F4B8A 100%)}
+.hero::after{content:"";position:absolute;right:-70px;top:-70px;width:280px;height:280px;border-radius:50%;background:var(--s-500);opacity:.16}
+.hero>*{position:relative;z-index:1}
+.eyebrow{font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--s-400)}
+.hero h1{font-size:42px;line-height:1.12;letter-spacing:-.03em;font-weight:800;max-width:680px;margin:10px 0 14px}
+.hero p{max-width:560px;color:#C3CFE8;font-size:16px;margin:0}
+.hero-cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px}
+.hero-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-top:36px}
+.hs{background:rgba(244,247,251,.08);border:1px solid rgba(244,247,251,.16);border-radius:16px;padding:16px 18px}
+.hs small{color:#C3CFE8;font-weight:600;font-size:13px}
+.hs strong{display:block;font-size:26px;font-weight:800;letter-spacing:-.02em}
+.sec-t{font-size:18px;font-weight:800;margin:34px 0 14px;letter-spacing:-.01em}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+.tile{display:flex;flex-direction:column;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px;text-decoration:none;color:var(--ink);transition:transform .15s,box-shadow .15s,border-color .15s}
+.tile:hover{transform:translateY(-3px);border-color:var(--p-400);box-shadow:0 10px 24px rgba(20,35,63,.1)}
+.tile:focus-visible{outline:3px solid var(--s-500);outline-offset:2px}
+.tile .ti{width:44px;height:44px;border-radius:12px;background:var(--p-100);color:var(--p-800);display:grid;place-items:center;margin-bottom:8px}
+.tile b{font-size:16px;font-weight:800}
+.tile span{color:var(--muted);font-size:14px}
+.hls{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
+.hl{border-radius:18px;padding:20px 22px;background:var(--p-100);border:1px solid var(--line)}
+.hl small{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--p-800)}
+.hl strong{display:block;font-size:20px;font-weight:800;margin:4px 0 2px}
+.hl span{color:var(--muted);font-size:14px}
+.hl.warn{background:var(--s-100);border-color:#F0DCA8}.hl.warn small{color:#6B4700}
+/* Table toolbar */
+.toolbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:14px}
+.toolbar input{flex:1 1 240px;max-width:340px;min-height:44px;padding:0 16px;border:1px solid #B9C5DD;border-radius:12px;background:var(--surface);color:var(--ink)}
+.seg{display:inline-flex;background:var(--p-100);border-radius:12px;padding:4px}
+.seg button{border:0;background:none;min-height:36px;padding:0 16px;border-radius:9px;font-weight:600;font-size:13px;color:var(--p-800);cursor:pointer}
+.seg button.on{background:var(--p-800);color:var(--on-dark)}
+.seg button:focus-visible{outline:3px solid var(--s-500);outline-offset:1px}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+<aside class="side" id="sidebar" aria-label="Main navigation">
+  <div class="side-brand"><div class="mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F2B33A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div><span>Campaign<br>Performance Desk</span></div>
+  <nav class="nav">
+    <div class="nav-group">Menu</div>
+    <a href="#home" data-nav="home" title="Home"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span class="lbl">Home</span></a><a href="#overview" data-nav="overview" title="Overview"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span class="lbl">Overview</span></a><a href="#performance" data-nav="performance" title="Performance"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="lbl">Performance</span></a><a href="#campaigns" data-nav="campaigns" title="Campaigns"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></svg><span class="lbl">Campaigns</span></a>
+    <a href="#insights" data-nav="insights" title="Insights"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0-3 11.2V17h6v-2.8A6 6 0 0 0 12 3zM9.5 21h5"/></svg><span class="lbl">Insights</span><span class="badge-n" id="badge-flags" hidden>0</span></a><a href="#reports" data-nav="reports" title="Reports & AI"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/></svg><span class="lbl">Reports & AI</span></a>
+    <div class="nav-group">Data</div>
+    <label class="nav-btn" title="Upload leads.csv"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg><span class="lbl">Upload leads.csv</span><input type="file" id="up-leads" accept=".csv" class="visually-hidden"></label>
+    <label class="nav-btn" title="Upload campaigns.csv"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg><span class="lbl">Upload campaigns.csv</span><input type="file" id="up-camps" accept=".csv" class="visually-hidden"></label>
+    <button class="nav-btn" id="reset" title="Use sample data"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg><span class="lbl">Use sample data</span></button>
+  </nav>
+  <div class="side-foot">Marketing analytics</div>
+</aside>
+<div class="scrim" id="scrim"></div>
+<div class="content">
+<div class="topbar">
+  <button class="icon-btn" id="sb-toggle" aria-label="Toggle sidebar" aria-controls="sidebar" aria-expanded="true"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <div><div class="tb-title">Campaign Performance Desk</div><p class="sub" id="period">Loading data…</p></div>
+  <div class="tb-sp"></div>
+  <span class="pill" id="ai-pill">AI: checking…</span>
+  <button class="btn primary" id="gen-report">Generate weekly report</button>
+</div>
+<main class="page">
+<section class="view" data-view="home" aria-label="home"><div class="hero"><div class="eyebrow">Marketing &amp; sales analytics</div>
+<h1>Know which campaigns earn their budget.</h1>
+<p>One place to see lead quality, ROI and conversion across every campaign, with weekly summaries and answers from your own data.</p>
+<div class="hero-cta"><a class="btn primary" href="#overview">Open dashboard</a><a class="btn" href="#insights">See recommendations</a></div>
+<div class="hero-stats" id="home-stats"></div></div>
+<h2 class="sec-t">Highlights this period</h2><div class="hls" id="home-hl"></div>
+<h2 class="sec-t">Explore</h2><div class="tiles"><a class="tile" href="#overview"><div class="ti"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></div><b>Overview</b><span>Funnel and headline KPIs at a glance.</span></a><a class="tile" href="#performance"><div class="ti"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div><b>Performance</b><span>Quality, ROI, spend share and weekly trends.</span></a><a class="tile" href="#campaigns"><div class="ti"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></svg></div><b>Campaigns</b><span>Sortable, searchable scorecard of every campaign.</span></a><a class="tile" href="#insights"><div class="ti"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0-3 11.2V17h6v-2.8A6 6 0 0 0 12 3zM9.5 21h5"/></svg></div><b>Insights</b><span>Underperformers and data-backed recommendations.</span></a><a class="tile" href="#reports"><div class="ti"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/></svg></div><b>Reports & AI</b><span>Weekly summary, saved reports and Ask your data.</span></a></div></section>
+<section class="view" data-view="overview" aria-label="overview"><div class="ph"><h2>Overview</h2><p>Funnel and headline numbers across all campaigns.</p></div>
+<section class="funnel" aria-labelledby="fn-title"><div class="fn-head"><div><h2 id="fn-title">Lead funnel</h2><p>How leads from all campaigns progress to customers</p></div><span class="fn-rate" id="fn-rate"></span></div><div class="stages" id="funnel"></div></section>
+<section class="kpis" id="kpis"></section></section>
+<section class="view" data-view="performance" aria-label="performance"><div class="ph"><h2>Performance</h2><p>Compare quality, return and spend across campaigns.</p></div>
+<section class="grid"><div class="card c-7"><div class="hd"><h3>Lead quality index by campaign</h3><span class="hint">Amber = negative ROI</span></div><div class="chart-box"><canvas id="qualityChart" role="img" aria-label="Bar chart of lead quality index by campaign"></canvas></div></div>
+<div class="card c-5"><div class="hd"><h3>Weekly leads and customers</h3></div><div class="chart-box"><canvas id="trendChart" role="img" aria-label="Line chart of weekly leads and customers"></canvas></div></div></section>
+<section class="grid"><div class="card c-6"><div class="hd"><h3>ROI by campaign</h3></div><div class="chart-box"><canvas id="roiChart" role="img" aria-label="Bar chart of ROI by campaign"></canvas></div></div>
+<div class="card c-6"><div class="hd"><h3>Spend share</h3></div><div class="chart-box"><canvas id="spendChart" role="img" aria-label="Doughnut chart of spend share by campaign"></canvas></div></div></section></section>
+<section class="view" data-view="campaigns" aria-label="campaigns"><div class="ph"><h2>Campaigns</h2><p>Search, filter and sort the full scorecard.</p></div>
+<div class="card"><div class="toolbar"><input id="tbl-search" type="search" placeholder="Search campaign or channel" aria-label="Search campaigns"><div class="seg" id="tbl-filter" role="group" aria-label="Filter by ROI"><button data-f="all" class="on">All</button><button data-f="profit">Profitable</button><button data-f="loss">Losing money</button></div><span class="hint" id="tbl-count"></span></div>
+<div class="scroll"><table id="table"></table></div></div></section>
+<section class="view" data-view="insights" aria-label="insights"><div class="ph"><h2>Insights</h2><p>What needs attention and what to do next.</p></div>
+<section class="grid"><div class="card c-6"><div class="hd"><h3>Underperforming campaigns</h3></div><div id="flags"></div></div>
+<div class="card c-6"><div class="hd"><h3>Recommendations from current metrics</h3></div><div id="recs"></div></div></section></section>
+<section class="view" data-view="reports" aria-label="reports"><div class="ph"><h2>Reports &amp; AI</h2><p>Weekly summary, saved reports and questions answered from your data.</p></div>
+<section class="grid"><div class="card c-6"><div class="hd"><h3>Weekly summary</h3><span class="pill" id="sum-src"></span></div><p class="summary" id="summary">Writing summary…</p>
+<div class="hd" style="margin-top:26px"><h3>Saved reports</h3></div><div class="reports" id="reports"></div></div>
+<div class="card c-6"><div class="hd"><h3>Ask your data</h3></div><div class="chat-log" id="chat"></div>
+<form class="ask" id="ask-form"><input id="q" placeholder="Which campaign generated the highest-quality leads?" autocomplete="off" aria-label="Question"><button class="btn primary">Ask</button></form><div class="chips" id="chips"></div></div></section></section>
+</main></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const money = n => '$' + Math.round(n).toLocaleString();
+const pct = (n, d = 1) => (n * 100).toFixed(d) + '%';
+let charts = {}, state = { sort: 'roi', dir: -1, rows: [], f: 'all', q: '' };
+
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  if (!r.ok) {
+    const e = await r.json().catch(() => ({}));
+    throw new Error(e.detail || 'Request failed');
+  }
+  return r.json();
+}
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2600);
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+async function loadAll() {
+  const [status, d] = await Promise.all([api('/api/status'), api('/api/dashboard')]);
+  const pill = $('#ai-pill');
+  pill.textContent = status.ai_enabled ? 'AI on · ' + status.model : 'AI off · rule-based answers';
+  pill.className = 'pill' + (status.ai_enabled ? ' on' : '');
+  $('#period').textContent = `Data through ${d.weekly.period_end} · source: ${status.data_source}` +
+    (status.next_report ? ` · next auto report ${status.next_report.slice(0, 16)}` : '');
+  renderHome(d); renderFunnel(d.funnel); renderKpis(d); renderCharts(d);
+  state.rows = d.campaigns; renderTable(); renderFlags(d.underperformers);
+  loadRecs(); loadSummary(); loadReports();
+}
+
+function renderFunnel(f) {
+  const labels = { leads: 'Leads', mqls: 'Marketing qualified', sqls: 'Sales qualified', customers: 'Customers' };
+  const max = f.leads || 1;
+  $('#fn-rate').textContent = 'Lead to customer ' + pct(f.customers / max);
+  $('#funnel').innerHTML = Object.keys(labels).map(k =>
+    `<div class="stage"><span class="st-l">${labels[k]}</span><b>${f[k].toLocaleString()}</b>
+     <div class="st-bar"><i style="width:${Math.max(f[k] / max * 100, 3)}%"></i></div><small>${pct(f[k] / max, 0)} of leads</small></div>`).join('');
+}
+
+function delta(v) {
+  if (v == null) return '';
+  return `<span class="delta ${v >= 0 ? 'up' : 'down'}">${v >= 0 ? '▲' : '▼'} ${Math.abs(v * 100).toFixed(0)}% vs last week</span>`;
+}
+function renderKpis(d) {
+  const k = d.kpis, w = d.weekly.change_pct;
+  const items = [
+    ['Spend', money(k.spend), ''], ['Revenue', money(k.revenue), delta(w.revenue)],
+    ['ROI', pct(k.roi, 0), ''], ['Cost per lead', money(k.cpl), ''],
+    ['Cost per customer', money(k.cac), ''], ['Lead to customer', pct(k.conversion_rate), delta(w.conversion_rate)],
+  ];
+  $('#kpis').innerHTML = items.map(([l, v, dl]) => `<div class="card kpi"><small>${l}</small><strong>${v}</strong><div class="slot">${dl}</div></div>`).join('');
+}
+
+/* Chart.js theme: navy primary, amber secondary */
+const C = { navy: '#14233F', blue: '#2F4B8A', mid: '#5873B5', amber: '#E8A317', grid: '#E3E9F4', muted: '#4B5A75' };
+function setupChartDefaults() {
+  Chart.defaults.font.family = "'Manrope', system-ui, sans-serif";
+  Chart.defaults.font.size = 12;
+  Chart.defaults.color = C.muted;
+  Chart.defaults.plugins.tooltip.backgroundColor = C.navy;
+  Chart.defaults.plugins.tooltip.padding = 12;
+  Chart.defaults.plugins.tooltip.cornerRadius = 10;
+  Chart.defaults.plugins.tooltip.titleFont = { weight: '700' };
+  Chart.defaults.plugins.legend.labels.usePointStyle = true;
+  Chart.defaults.plugins.legend.labels.boxWidth = 8;
+}
+function renderCharts(d) {
+  setupChartDefaults();
+  const rows = [...d.campaigns].sort((a, b) => b.quality_index - a.quality_index);
+  Object.values(charts).forEach(c => c.destroy());
+  const scaleGrid = { color: C.grid, drawTicks: false }, noBorder = { display: false };
+
+  charts.q = new Chart($('#qualityChart'), {
+    type: 'bar',
+    data: { labels: rows.map(r => r.campaign), datasets: [{ label: 'Quality index', data: rows.map(r => r.quality_index),
+      backgroundColor: rows.map(r => r.roi < 0 ? C.amber : C.blue), borderRadius: 6, borderSkipped: false, barThickness: 20 }] },
+    options: { indexAxis: 'y', maintainAspectRatio: false,
+      scales: { x: { beginAtZero: true, max: 100, grid: scaleGrid, border: noBorder }, y: { grid: { display: false }, border: noBorder } },
+      plugins: { legend: { display: false },
+        tooltip: { callbacks: { afterLabel: c => 'ROI ' + pct(rows[c.dataIndex].roi, 0) } } } }
+  });
+
+  charts.t = new Chart($('#trendChart'), {
+    type: 'line',
+    data: { labels: d.trend.map(t => t.week), datasets: [
+      { label: 'Leads', data: d.trend.map(t => t.leads), borderColor: C.blue, backgroundColor: 'rgba(47,75,138,.12)', fill: true,
+        tension: .35, borderWidth: 3, pointRadius: 4, pointBackgroundColor: '#F8FAFD', pointBorderWidth: 2.5, yAxisID: 'y' },
+      { label: 'Customers', data: d.trend.map(t => t.customers), borderColor: C.amber, tension: .35, borderWidth: 3,
+        pointRadius: 4, pointBackgroundColor: '#F8FAFD', pointBorderWidth: 2.5, yAxisID: 'y1' }] },
+    options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { position: 'bottom' } },
+      scales: { x: { grid: { display: false }, border: noBorder },
+        y: { beginAtZero: true, grid: scaleGrid, border: noBorder },
+        y1: { position: 'right', beginAtZero: true, grid: { drawOnChartArea: false }, border: noBorder } } }
+  });
+
+  const byRoi = [...d.campaigns].sort((a, b) => b.roi - a.roi);
+  charts.r = new Chart($('#roiChart'), {
+    type: 'bar',
+    data: { labels: byRoi.map(r => r.campaign), datasets: [{ label: 'ROI', data: byRoi.map(r => r.roi * 100),
+      backgroundColor: byRoi.map(r => r.roi < 0 ? C.amber : C.blue), borderRadius: 6 }] },
+    options: { maintainAspectRatio: false,
+      scales: { x: { grid: { display: false }, border: noBorder, ticks: { maxRotation: 40, minRotation: 0 } },
+        y: { grid: scaleGrid, border: noBorder, ticks: { callback: v => v + '%' } } },
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => 'ROI ' + c.parsed.y.toFixed(0) + '%' } } } }
+  });
+
+  const bySpend = [...d.campaigns].sort((a, b) => b.spend - a.spend);
+  const palette = ['#14233F', '#1B2B5E', '#2F4B8A', '#4A66A8', '#5873B5', '#8196C9', '#B3C0DF', '#E8A317'];
+  const total = bySpend.reduce((s, r) => s + r.spend, 0) || 1;
+  charts.s = new Chart($('#spendChart'), {
+    type: 'doughnut',
+    data: { labels: bySpend.map(r => r.campaign), datasets: [{ data: bySpend.map(r => r.spend),
+      backgroundColor: bySpend.map((_, i) => palette[i % palette.length]), borderColor: '#F8FAFD', borderWidth: 3 }] },
+    options: { maintainAspectRatio: false, cutout: '62%',
+      plugins: { legend: { position: 'right', labels: { boxWidth: 10 } },
+        tooltip: { callbacks: { label: c => ` ${c.label}: ${money(c.parsed)} (${pct(c.parsed / total, 0)})` } } } }
+  });
+}
+
+function renderTable() {
+  const cols = [['campaign', 'Campaign'], ['spend', 'Spend'], ['leads', 'Leads'], ['avg_lead_score', 'Avg score'],
+    ['conversion_rate', 'Conv.'], ['cpl', 'CPL'], ['cac', 'CAC'], ['roi', 'ROI'], ['quality_index', 'Quality']];
+  const rows = state.rows.filter(r => (state.f === 'all' || (state.f === 'profit' ? r.roi >= 0 : r.roi < 0)) &&
+    (!state.q || (r.campaign + ' ' + r.channel).toLowerCase().includes(state.q))).sort((a, b) => {
+    const x = a[state.sort], y = b[state.sort];
+    return (typeof x === 'string' ? x.localeCompare(y) : x - y) * state.dir;
+  });
+  $('#tbl-count').textContent = rows.length + ' of ' + state.rows.length + ' campaigns';
+  $('#table').innerHTML = '<thead><tr>' + cols.map(([k, l]) =>
+    `<th data-k="${k}" class="${state.sort === k ? 'sorted' : ''}" aria-sort="${state.sort === k ? (state.dir > 0 ? 'ascending' : 'descending') : 'none'}">${l}${state.sort === k ? (state.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('') + '</tr></thead><tbody>' +
+    rows.map((r, i) => `<tr><td><div class="cname"><span class="rank">${i + 1}</span><b>${esc(r.campaign)}</b></div></td><td>${money(r.spend)}</td><td>${r.leads}</td><td>${r.avg_lead_score.toFixed(0)}</td>
+      <td>${pct(r.conversion_rate)}</td><td>${money(r.cpl)}</td><td>${r.customers ? money(r.cac) : '–'}</td>
+      <td><span class="badge ${r.roi < 0 ? 'down' : 'up'}">${r.roi < 0 ? '▼' : '▲'} ${pct(Math.abs(r.roi), 0)}</span></td>
+      <td><div class="qcell"><span class="qtrack"><span class="qbar ${r.roi < 0 ? 'neg' : ''}" style="width:${Math.min(r.quality_index, 100)}%"></span></span><b>${r.quality_index}</b></div></td></tr>`).join('') + (rows.length ? '' : '<tr><td colspan="9" style="text-align:center;color:var(--muted)">No campaigns match these filters.</td></tr>') + '</tbody>';
+  document.querySelectorAll('th').forEach(th => th.onclick = () => {
+    const k = th.dataset.k; state.dir = state.sort === k ? -state.dir : -1; state.sort = k; renderTable();
+  });
+}
+
+function renderFlags(list) {
+  $('#flags').innerHTML = list.length ? list.map(u =>
+    `<div class="flag ${u.severity < 3 ? 'mid' : ''}"><div><strong>${esc(u.campaign)}</strong> · ${esc(u.channel)} · ${money(u.spend)} spent
+     <p>${u.reasons.map(esc).join('; ')}</p></div></div>`).join('') : '<p class="sub" style="color:var(--muted)">No campaign is currently flagged.</p>';
+}
+async function loadRecs() {
+  const recs = await api('/api/recommendations');
+  $('#recs').innerHTML = recs.map(r => `<div class="rec"><span class="tag ${r.priority}">${r.priority}</span><div>
+    <strong>${esc(r.campaign)}</strong>: ${esc(r.action)}<em>${esc(r.evidence)}</em></div></div>`).join('');
+}
+async function loadSummary() {
+  $('#summary').textContent = 'Writing summary…';
+  const s = await api('/api/weekly-summary');
+  $('#summary').textContent = s.summary;
+  $('#sum-src').textContent = s.source === 'ai' ? 'written by AI' : 'rule-based';
+}
+async function loadReports() {
+  const list = await api('/api/reports');
+  $('#reports').innerHTML = list.length ? list.slice(0, 10).map(n => {
+    const u = encodeURIComponent(n), t = esc(n);
+    return `<div class="rep-row"><a class="rep-name" href="/reports/${u}" target="_blank" title="${t}">${t}</a>
+      <div class="rep-act"><a class="rep-btn" href="/api/reports/${u}/download" download="${t}">Download</a>
+      <button class="rep-btn danger" data-del="${t}">Delete</button></div></div>`;
+  }).join('')
+    : '<p class="sub" style="color:var(--muted)">No reports yet. Generate one, or wait for the Monday run.</p>';
+}
+$('#reports').onclick = async e => {
+  const b = e.target.closest('[data-del]'); if (!b) return;
+  const name = b.dataset.del;
+  if (!confirm('Delete ' + name + '? This cannot be undone.')) return;
+  try { await api('/api/reports/' + encodeURIComponent(name), { method: 'DELETE' }); toast('Report deleted'); loadReports(); }
+  catch (err) { toast(err.message); }
+};
+
+/* Ask your data */
+function addMsg(text, who) {
+  const m = document.createElement('div'); m.className = 'msg ' + who; m.textContent = text;
+  $('#chat').appendChild(m); $('#chat').scrollTop = 1e6; return m;
+}
+async function ask(question) {
+  addMsg(question, 'user'); const wait = addMsg('Looking at the numbers…', 'bot');
+  try { wait.textContent = (await api('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ question }) })).answer; }
+  catch (e) { wait.textContent = 'Could not answer: ' + e.message; }
+}
+$('#ask-form').onsubmit = e => { e.preventDefault(); const v = $('#q').value.trim(); if (v) { $('#q').value = ''; ask(v); } };
+['Which campaign generated the highest-quality leads?', 'Which campaigns are underperforming?',
+ 'Which campaign has the best ROI?', 'Where should I move budget?'].forEach(t => {
+  const b = document.createElement('button'); b.textContent = t; b.onclick = () => ask(t); $('#chips').appendChild(b);
+});
+
+/* Actions */
+async function upload(kind, file) {
+  if (!file) return;
+  const fd = new FormData(); fd.append('file', file);
+  try { const r = await api('/api/upload/' + kind, { method: 'POST', body: fd }); toast(`Imported ${r.rows} ${kind} rows`); loadAll(); }
+  catch (e) { toast(e.message); }
+}
+$('#up-leads').onchange = e => upload('leads', e.target.files[0]);
+$('#up-camps').onchange = e => upload('campaigns', e.target.files[0]);
+$('#reset').onclick = async () => { await api('/api/reset-sample', { method: 'POST' }); toast('Sample data restored'); loadAll(); };
+$('#gen-report').onclick = async () => {
+  toast('Generating report…'); const r = await api('/api/reports/generate', { method: 'POST' });
+  toast('Report saved'); loadReports(); window.open('/reports/' + r.file, '_blank');
+};
+
+/* Home, navigation, sidebar, table filters */
+function renderHome(d) {
+  const k = d.kpis, m = d.campaigns;
+  $('#home-stats').innerHTML = [['Revenue', money(k.revenue)], ['ROI', pct(k.roi, 0)], ['Customers', k.customers.toLocaleString()], ['Leads', k.leads.toLocaleString()]]
+    .map(([l, v]) => `<div class="hs"><small>${l}</small><strong>${v}</strong></div>`).join('');
+  const bq = [...m].sort((a, b) => b.quality_index - a.quality_index)[0], br = [...m].sort((a, b) => b.roi - a.roi)[0], u = d.underperformers[0];
+  $('#home-hl').innerHTML = (bq ? `<div class="hl"><small>Highest lead quality</small><strong>${esc(bq.campaign)}</strong><span>Quality index ${bq.quality_index}</span></div>
+    <div class="hl"><small>Best return</small><strong>${esc(br.campaign)}</strong><span>ROI ${pct(br.roi, 0)}</span></div>` : '') +
+    (u ? `<div class="hl warn"><small>Needs attention</small><strong>${esc(u.campaign)}</strong><span>${esc(u.reasons[0] || '')}</span></div>`
+       : '<div class="hl"><small>Needs attention</small><strong>Nothing flagged</strong><span>All campaigns within thresholds</span></div>');
+  const b = $('#badge-flags'); b.textContent = d.underperformers.length; b.hidden = !d.underperformers.length;
+}
+const VIEWS = { home: 'Home', overview: 'Overview', performance: 'Performance', campaigns: 'Campaigns', insights: 'Insights', reports: 'Reports & AI' };
+const app = $('#app');
+function closeMobile() { app.classList.remove('mobile-open'); $('#sb-toggle').setAttribute('aria-expanded', window.innerWidth > 900 ? String(!app.classList.contains('collapsed')) : 'false'); }
+function showView(name) {
+  if (!VIEWS[name]) name = 'home';
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.dataset.view === name));
+  document.querySelectorAll('.side [data-nav]').forEach(a => a.dataset.nav === name ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  document.title = VIEWS[name] + ' · Campaign Performance Desk';
+  window.scrollTo(0, 0);
+  if (name === 'performance') Object.values(charts).forEach(c => c.resize());
+  closeMobile();
+}
+window.addEventListener('hashchange', () => showView(location.hash.slice(1)));
+try { if (localStorage.getItem('sbCollapsed') === '1') app.classList.add('collapsed'); } catch (e) {}
+$('#sb-toggle').onclick = () => {
+  if (window.innerWidth <= 900) { app.classList.toggle('mobile-open'); return; }
+  app.classList.toggle('collapsed');
+  try { localStorage.setItem('sbCollapsed', app.classList.contains('collapsed') ? '1' : '0'); } catch (e) {}
+  $('#sb-toggle').setAttribute('aria-expanded', String(!app.classList.contains('collapsed')));
+};
+$('#scrim').onclick = closeMobile;
+$('#tbl-search').oninput = e => { state.q = e.target.value.trim().toLowerCase(); renderTable(); };
+$('#tbl-filter').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  state.f = b.dataset.f; document.querySelectorAll('#tbl-filter button').forEach(x => x.classList.toggle('on', x === b)); renderTable();
+};
+showView(location.hash.slice(1));
+
+loadAll().catch(e => { $('#period').textContent = 'Could not load data: ' + e.message; });
+</script>
+</body>
+</html>
